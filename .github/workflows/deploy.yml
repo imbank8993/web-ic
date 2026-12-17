@@ -32,6 +32,8 @@ jobs:
             echo "Menyesuaikan izin direktori cache dan uploads..."
             mkdir -p "$TARGET_DIR/wp-content/cache" "$TARGET_DIR/wp-content/uploads"
             chmod -R 775 "$TARGET_DIR/wp-content/cache" "$TARGET_DIR/wp-content/uploads"
+            echo "Menyerahkan kepemilikan wp-content ke www-data (uid 33) agar WordPress bisa menulis..."
+            sudo -n chown -R 33:33 "$TARGET_DIR/wp-content" 2>/dev/null || chown -R 33:33 "$TARGET_DIR/wp-content" || echo "Peringatan: chown gagal, entrypoint container akan mengaturnya."
             echo "Membangun Docker image terbaru (Zero-Downtime)..."
             docker compose build
             echo "Menjalankan container dengan image dan volume terbaru..."

@@ -182,6 +182,8 @@ define( 'WP_DEBUG_DISPLAY', false );
 
 /* Add any custom values between this line and the "stop editing" line. */
 
+/** Tulis file langsung (tanpa FTP) — wp-content dimiliki www-data (uid 33) di container. */
+define( 'FS_METHOD', 'direct' );
 
 
 /* That's all, stop editing! Happy publishing. */
