@@ -1,17 +1,20 @@
+# WordPress icgowa.sch.id. Kredensial database ada di .env (tidak masuk git):
+#   WORDPRESS_DB_HOST=host.docker.internal:3306
+#   WORDPRESS_DB_USER=...
+#   WORDPRESS_DB_PASSWORD=...
+#   WORDPRESS_DB_NAME=sql_icgowa
+# Reverse proxy aaPanel: icgowa.sch.id → http://127.0.0.1:4000
 services:
   wordpress:
     build: .
     container_name: icgowa_wordpress
     restart: always
+    env_file: .env
     ports:
-      - "4000:80"
+      - "${WEBIC_BIND_ADDR:-127.0.0.1}:4000:80"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      WORDPRESS_DB_HOST: 194.233.81.192:3306
-      WORDPRESS_DB_USER: sql_icgowa
-      WORDPRESS_DB_PASSWORD: 73HEMczxpLFrR4AY
-      WORDPRESS_DB_NAME: sql_icgowa
       WORDPRESS_TABLE_PREFIX: wphv_
       WP_HOME: https://icgowa.sch.id
       WP_SITEURL: https://icgowa.sch.id
@@ -21,6 +24,10 @@ services:
         limits:
           cpus: '1.5'
           memory: 1024M
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
     volumes:
       - .:/var/www/html
-

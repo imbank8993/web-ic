@@ -16,3 +16,6 @@ wp-content/cache/
 .idea/
 .claude/
 tes.php
+
+# Kredensial lokal VPS
+.env

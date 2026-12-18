@@ -18,7 +18,8 @@ jobs:
           password: ${{ secrets.VPS_PASSWORD }}
           port: ${{ secrets.VPS_PORT || 22 }}
           script: |
-            TARGET_DIR="/www/wwwroot/icgowa-docker"
+            set -e
+            TARGET_DIR="${{ secrets.VPS_APP_DIR || '/www/wwwroot/web-ic' }}"
             if [ ! -d "$TARGET_DIR" ]; then
               echo "Direktori belum ada, melakukan clone..."
               git clone https://github.com/imbank8993/web-ic.git "$TARGET_DIR"
@@ -28,6 +29,10 @@ jobs:
               cd "$TARGET_DIR"
               git fetch --all
               git reset --hard origin/main
+            fi
+            if [ ! -f "$TARGET_DIR/.env" ]; then
+              echo "⚠️ $TARGET_DIR/.env belum ada (WORDPRESS_DB_HOST/USER/PASSWORD/NAME)."
+              exit 1
             fi
             echo "Menyesuaikan izin direktori cache dan uploads..."
             mkdir -p "$TARGET_DIR/wp-content/cache" "$TARGET_DIR/wp-content/uploads"

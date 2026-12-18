@@ -27,10 +27,10 @@ define( 'DB_NAME', getenv('WORDPRESS_DB_NAME') ?: 'sql_icgowa' );
 define( 'DB_USER', getenv('WORDPRESS_DB_USER') ?: 'sql_icgowa' );
 
 /** Database password */
-define( 'DB_PASSWORD', getenv('WORDPRESS_DB_PASSWORD') !== false ? getenv('WORDPRESS_DB_PASSWORD') : '73HEMczxpLFrR4AY' );
+define( 'DB_PASSWORD', getenv('WORDPRESS_DB_PASSWORD') ?: '' );
 
 /** Database hostname */
-define( 'DB_HOST', getenv('WORDPRESS_DB_HOST') ?: '194.233.81.192:3306' );
+define( 'DB_HOST', getenv('WORDPRESS_DB_HOST') ?: 'host.docker.internal:3306' );
 
 /** Database charset to use in creating database tables. */
 define( 'DB_CHARSET', 'utf8mb4' );
