@@ -13,7 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Secret key default untuk autentikasi antara backend NestJS dan WordPress.
 if ( ! defined( 'ACCA_BRIDGE_SECRET' ) ) {
 	$env_secret = getenv( 'ACCA_BRIDGE_SECRET' );
-	define( 'ACCA_BRIDGE_SECRET', $env_secret ? $env_secret : 'acca_sec_d83e20f49a15bc72901e4a68bf23dc58' );
+	// Tanpa nilai default: secret lama pernah tertulis di repo publik dan dipakai
+	// penyerang membuat akun administrator. Jika .env kosong, SSO ditolak.
+	define( 'ACCA_BRIDGE_SECRET', ( is_string( $env_secret ) && strlen( $env_secret ) >= 32 ) ? $env_secret : '' );
 }
 
 class ICGowa_ACCA_SSO {
@@ -69,6 +71,14 @@ class ICGowa_ACCA_SSO {
 	 * Validasi Secret Key dari Header request
 	 */
 	public static function check_permission( WP_REST_Request $request ) {
+		if ( '' === ACCA_BRIDGE_SECRET ) {
+			return new WP_Error(
+				'acca_not_configured',
+				'ACCA_BRIDGE_SECRET belum dikonfigurasi di server.',
+				array( 'status' => 503 )
+			);
+		}
+
 		$secret = $request->get_header( 'X-ACCA-Secret' );
 
 		if ( empty( $secret ) ) {

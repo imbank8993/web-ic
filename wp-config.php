@@ -136,14 +136,16 @@ if (
  *
  * @since 2.6.0
  */
-define( 'AUTH_KEY',         'lbbsshda3sdthouegqmawyhpgntxhs3uauc9yimadkezh4hfwrwc0hau0e6pymcf' );
-define( 'SECURE_AUTH_KEY',  '4a4y2fq6sm8674jw9lpuqquiyu43ihvaznmpauummrs9hys16c3cymjmwsitlgac' );
-define( 'LOGGED_IN_KEY',    'lmfydvfu3hanjkq76jym0jetafdyvrs17so7tftdadigdxyzqmypuy9vfb24ijag' );
-define( 'NONCE_KEY',        'jvirj8ltumldt6ly0hnwodooyh57cni70ucjkncjq4m0rvjy5fspwexnr9uot8ux' );
-define( 'AUTH_SALT',        '2vpbi5i2t18b3w6ks6zbhasydrq0mpzkvwt5l4idrnwrcj6iwxkyqocgzu49x9en' );
-define( 'SECURE_AUTH_SALT', '1id6vsjm06tug9lc4ufhcmsrzyksl0iuprqkstgu8ytvd6cai7n114exgvgcfe1f' );
-define( 'LOGGED_IN_SALT',   'ghgvbau8bssaaqirx7vgztfcnz8kkozlbgrjgloanrtxq38ifhpn2xuitp9rdxix' );
-define( 'NONCE_SALT',       'h4auqfu41wck22vmr8briuc25imvdwjiaxlpp9xcimtijqokwj4alloqlso3yfk0' );
+// Kunci & salt dibaca dari .env (WP_AUTH_KEY, dst). Nilai lama pernah ada di repo publik.
+$__wp_salt = static function ($k) { $v = getenv('WP_' . $k); if (!$v) { http_response_code(500); exit('Konfigurasi WP_' . $k . ' belum diisi di .env'); } return $v; };
+define( 'AUTH_KEY', $__wp_salt('AUTH_KEY') );
+define( 'SECURE_AUTH_KEY', $__wp_salt('SECURE_AUTH_KEY') );
+define( 'LOGGED_IN_KEY', $__wp_salt('LOGGED_IN_KEY') );
+define( 'NONCE_KEY', $__wp_salt('NONCE_KEY') );
+define( 'AUTH_SALT', $__wp_salt('AUTH_SALT') );
+define( 'SECURE_AUTH_SALT', $__wp_salt('SECURE_AUTH_SALT') );
+define( 'LOGGED_IN_SALT', $__wp_salt('LOGGED_IN_SALT') );
+define( 'NONCE_SALT', $__wp_salt('NONCE_SALT') );
 
 /**#@-*/
 
