@@ -43,5 +43,7 @@ jobs:
             docker compose build
             echo "Menjalankan container dengan image dan volume terbaru..."
             docker compose up -d --force-recreate
+            echo "Mengosongkan page cache (advanced-cache.php) agar perubahan kode langsung tampil..."
+            rm -f "$TARGET_DIR"/wp-content/cache/page/*.html
             docker image prune -f
             echo "Deploy selesai dan berjalan di port 4000!"
