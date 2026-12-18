@@ -19,3 +19,6 @@ tes.php
 
 # Kredensial lokal VPS
 .env
+
+# Media WordPress (dikelola langsung di server, jangan ikut deploy)
+wp-content/uploads/
