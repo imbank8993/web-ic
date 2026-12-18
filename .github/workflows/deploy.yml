@@ -45,5 +45,8 @@ jobs:
             docker compose up -d --force-recreate
             echo "Mengosongkan page cache (advanced-cache.php) agar perubahan kode langsung tampil..."
             rm -f "$TARGET_DIR"/wp-content/cache/page/*.html
+            echo "Mengosongkan proxy cache Nginx aaPanel..."
+            rm -rf /www/server/nginx/proxy_cache_dir/* 2>/dev/null || true
+            nginx -s reload 2>/dev/null || systemctl reload nginx 2>/dev/null || true
             docker image prune -f
             echo "Deploy selesai dan berjalan di port 4000!"
