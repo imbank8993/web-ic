@@ -175,14 +175,22 @@ define( 'WP_MAX_MEMORY_LIMIT', '512M' );
 
 /**
  * For developers: WordPress debugging mode.
- * Catat error ke wp-content/debug.log tanpa menampilkan pesan error di layar publik.
+ * Log error ditulis di luar folder web (dulu wp-content/debug.log bisa dibaca publik).
+ * Lihat dengan: docker exec icgowa_wordpress tail -50 /tmp/wp-debug.log
  */
 define( 'WP_DEBUG', true );
-define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_LOG', '/tmp/wp-debug.log' );
 define( 'WP_DEBUG_DISPLAY', false );
 @ini_set( 'display_errors', 0 );
 
 /* Add any custom values between this line and the "stop editing" line. */
+
+/**
+ * Plugin, tema, dan core hanya boleh berubah lewat git (deploy), bukan dari dashboard.
+ * Mencegah penyerang yang berhasil login memasang plugin/file manager atau mengedit PHP.
+ */
+define( 'DISALLOW_FILE_EDIT', true );
+define( 'DISALLOW_FILE_MODS', true );
 
 /** Tulis file langsung (tanpa FTP) — wp-content dimiliki www-data (uid 33) di container. */
 define( 'FS_METHOD', 'direct' );

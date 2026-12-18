@@ -1,3 +1,19 @@
+# BEGIN ICGowa Security (diatur lewat git, bukan WordPress)
+# Blokir XML-RPC (dipakai untuk brute-force & posting spam).
+<Files "xmlrpc.php">
+	Require all denied
+</Files>
+# Jangan pernah sajikan file log, dump, atau konfigurasi.
+<FilesMatch "\.(log|sql|sql\.gz|bak|env|ini|sh|swp)$|^(wp-config\.php|debug\.log|\.env.*)$">
+	Require all denied
+</FilesMatch>
+# Jangan jalankan PHP di folder uploads (tempat favorit menaruh webshell).
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^wp-content/uploads/.*\.(php|phtml|phar|php[0-9])$ - [F,L,NC]
+</IfModule>
+# END ICGowa Security
+
 # BEGIN WordPress
 # The directives (lines) between "BEGIN WordPress" and "END WordPress" are
 # dynamically generated, and should only be modified via WordPress filters.
