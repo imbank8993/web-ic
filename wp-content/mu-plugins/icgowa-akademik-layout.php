@@ -397,9 +397,9 @@ add_action( 'wp_enqueue_scripts', function () {
 
 /* icgowa-typography.php memaksa warna abu & rata kiri-kanan (!important) pada p/li/span
    di widget text-editor. Kelas ganda menaikkan spesifisitas agar warna & perataan laman ini menang. */
-.icgowa-ak.icgowa-ak p,
-.icgowa-ak.icgowa-ak li,
-.icgowa-ak.icgowa-ak span { text-align: left !important; }
+.icgowa-ak.icgowa-ak.icgowa-ak p,
+.icgowa-ak.icgowa-ak.icgowa-ak li,
+.icgowa-ak.icgowa-ak.icgowa-ak span { text-align: left !important; }
 .icgowa-ak.icgowa-ak .icgowa-ak-intro p,
 .icgowa-ak.icgowa-ak .icgowa-ak-head p { text-align: center !important; }
 .icgowa-ak.icgowa-ak .icgowa-ak-intro p { color: #475569 !important; }
@@ -417,7 +417,7 @@ add_action( 'wp_enqueue_scripts', function () {
 .icgowa-ak.icgowa-ak .icgowa-ak-link span,
 .icgowa-ak.icgowa-ak .icgowa-ak-link small { color: inherit !important; }
 .icgowa-ak.icgowa-ak .icgowa-ak-link small { opacity: 0.75; }
-.icgowa-ak.icgowa-ak .icgowa-ak-tag { color: #1d4ed8 !important; text-align: center !important; }
+.icgowa-ak.icgowa-ak span.icgowa-ak-tag { color: #1d4ed8 !important; text-align: center !important; }
 .icgowa-ak.icgowa-ak .icgowa-ak-intro p { font-size: 1.02rem; }
 .icgowa-ak.icgowa-ak .icgowa-ak-head p,
 .icgowa-ak.icgowa-ak .icgowa-ak-equal p { font-size: 0.96rem; line-height: 1.75; }
