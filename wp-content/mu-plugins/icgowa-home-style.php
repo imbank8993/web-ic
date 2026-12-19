@@ -450,10 +450,27 @@ body.home .elementor-element-068b3a3 .elementor-element-a4e9710:hover .elementor
 body.home .elementor-element-068b3a3 .jet-slick-dots {
 	margin-top: 28px !important;
 	gap: 8px;
+	align-items: center;
+	line-height: 0 !important;
+	list-style: none !important;
 }
 body.home .elementor-element-068b3a3 .jet-slick-dots li {
+	list-style: none !important;
+	line-height: 0 !important;
+	font-size: 0 !important;
+}
+body.home .elementor-element-068b3a3 .jet-slick-dots li,
+body.home .elementor-element-068b3a3 .jet-slick-dots li.slick-active,
+body.home .elementor-element-068b3a3 .jet-slick-dots li:hover {
 	margin: 0 !important;
 	padding: 0 !important;
+	width: auto !important;
+	height: auto !important;
+	background: transparent !important;
+	border: none !important;
+	border-radius: 0 !important;
+	overflow: visible !important;
+	box-shadow: none !important;
 }
 body.home .elementor-element-068b3a3 .jet-slick-dots li span {
 	display: block !important;
