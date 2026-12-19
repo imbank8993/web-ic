@@ -149,16 +149,16 @@ class ICGowa_ACCA_SSO {
 	 * jadi admin yang dibuat/dipakai di sini ditandai tepercaya oleh pengaman situs.
 	 */
 	public static function handle_generate_sso_link( WP_REST_Request $request ) {
-		$has_guard = class_exists( ICGowa_Security );
+		$has_guard = class_exists( 'ICGowa_Security' );
 		if ( $has_guard ) {
 			ICGowa_Security::begin_trusted_sso();
 		}
 		try {
 			$result = self::handle_generate_sso_link_inner( $request );
 			if ( $has_guard && ! is_wp_error( $result ) ) {
-				$user = get_user_by( email, sanitize_email( $request->get_param( email ) ) );
-				if ( $user && in_array( administrator, (array) $user->roles, true ) ) {
-					ICGowa_Security::trust( $user, sso );
+				$user = get_user_by( 'email', sanitize_email( $request->get_param( 'email' ) ) );
+				if ( $user && in_array( 'administrator', (array) $user->roles, true ) ) {
+					ICGowa_Security::trust( $user, 'sso' );
 				}
 			}
 			return $result;
