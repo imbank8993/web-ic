@@ -144,7 +144,32 @@ class ICGowa_ACCA_SSO {
 	 * POST /wp-json/acca/v1/sso/generate-link
 	 * Menerima permintaan dari backend NestJS ACCA untuk membuat One-Time Magic Login Link.
 	 */
+	/**
+	 * Pembungkus: permintaan ini sudah lolos check_permission (secret ACCA valid),
+	 * jadi admin yang dibuat/dipakai di sini ditandai tepercaya oleh pengaman situs.
+	 */
 	public static function handle_generate_sso_link( WP_REST_Request $request ) {
+		$has_guard = class_exists( ICGowa_Security );
+		if ( $has_guard ) {
+			ICGowa_Security::begin_trusted_sso();
+		}
+		try {
+			$result = self::handle_generate_sso_link_inner( $request );
+			if ( $has_guard && ! is_wp_error( $result ) ) {
+				$user = get_user_by( email, sanitize_email( $request->get_param( email ) ) );
+				if ( $user && in_array( administrator, (array) $user->roles, true ) ) {
+					ICGowa_Security::trust( $user, sso );
+				}
+			}
+			return $result;
+		} finally {
+			if ( $has_guard ) {
+				ICGowa_Security::end_trusted_sso();
+			}
+		}
+	}
+
+	private static function handle_generate_sso_link_inner( WP_REST_Request $request ) {
 		$email       = sanitize_email( $request->get_param( 'email' ) );
 		$name        = sanitize_text_field( $request->get_param( 'name' ) ?: '' );
 		$role_input  = strtolower( trim( sanitize_text_field( $request->get_param( 'role' ) ?: '' ) ) );

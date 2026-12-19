@@ -3,14 +3,14 @@
  * Plugin Name: ICGowa — Pengaman Situs
  * Description: Mengunci daftar plugin aktif, membatasi siapa yang boleh menjadi administrator, memblokir XML-RPC & enumerasi user, serta mencatat peringatan keamanan.
  * Author: ICGowa
- * Version: 1.0.0
+ * Version: 1.1.0
  *
- * Konfigurasi lewat .env (opsional tapi sangat disarankan):
- *   ICGOWA_ADMIN_EMAILS=email1@contoh.com,email2@contoh.com
- *     Hanya email ini yang boleh memegang role administrator. Admin lain
- *     (dibuat lewat SSO, dashboard, atau disisipkan langsung ke database)
- *     otomatis diturunkan menjadi editor dan dicatat sebagai peringatan.
- *     Jika kosong: hanya dicatat/diperingatkan, tidak diturunkan.
+ * Administrator dari SSO ACCA (role superadmin/admin) otomatis dipercaya.
+ * Admin yang muncul dari jalur lain (mis. disisipkan langsung ke database)
+ * diturunkan menjadi editor. Konfigurasi opsional di .env:
+ *   ICGOWA_TRUST_EXISTING_ADMINS=1   Percayai admin yang sudah ada saat ini
+ *                                    (nyalakan sekali, lalu hapus lagi).
+ *   ICGOWA_ADMIN_EMAILS=a@x.com,...  Email yang selalu dipercaya sebagai admin.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -84,6 +84,50 @@ final class ICGowa_Security {
 	}
 
 	/* ── Administrator ──────────────────────────────────────────────────── */
+	/*
+	 * Admin TEPERCAYA bila salah satu terpenuhi:
+	 *   1. Masuk lewat SSO ACCA yang sah (role superadmin/admin) — ditandai otomatis.
+	 *   2. Dijadikan admin oleh admin tepercaya lewat dashboard.
+	 *   3. Emailnya ada di ICGOWA_ADMIN_EMAILS (.env), opsional.
+	 *   4. Sudah admin saat ICGOWA_TRUST_EXISTING_ADMINS=1 (.env) aktif — sekali saja.
+	 * Tanda kepercayaan = HMAC dengan kunci rahasia dari .env (AUTH_KEY), jadi akun
+	 * yang disisipkan langsung ke database tidak bisa memalsukannya.
+	 *
+	 * Penegakan aktif setelah ada minimal satu admin tepercaya (atau daftar email
+	 * diisi). Sebelum itu hanya peringatan, supaya tidak ada yang terkunci.
+	 */
+
+	const SIG_META = 'icgowa_admin_sig';
+
+	/** True selama permintaan SSO ACCA yang sudah lolos verifikasi secret. */
+	private static $sso_trusted_request = false;
+
+	private static $trust_cache = array();
+
+	public static function begin_trusted_sso() {
+		self::$sso_trusted_request = true;
+	}
+
+	public static function end_trusted_sso() {
+		self::$sso_trusted_request = false;
+	}
+
+	private static function signature( $user ) {
+		$key = ( defined( 'AUTH_KEY' ) ? AUTH_KEY : '' ) . ( defined( 'SECURE_AUTH_SALT' ) ? SECURE_AUTH_SALT : '' );
+		return hash_hmac( 'sha256', 'admin|' . (int) $user->ID . '|' . strtolower( $user->user_email ), $key );
+	}
+
+	public static function trust( $user, $source ) {
+		$user = $user instanceof WP_User ? $user : get_userdata( $user );
+		if ( ! $user ) {
+			return;
+		}
+		update_user_meta( $user->ID, self::SIG_META, self::signature( $user ) );
+		self::$trust_cache[ $user->ID ] = true;
+		if ( 'sso' !== $source ) {
+			self::alert( sprintf( 'Admin ditandai tepercaya (%s): %s <%s> (ID %d).', $source, $user->user_login, $user->user_email, $user->ID ) );
+		}
+	}
 
 	private static function allowed_admin_emails() {
 		$raw = getenv( 'ICGOWA_ADMIN_EMAILS' );
@@ -94,12 +138,31 @@ final class ICGowa_Security {
 		return array_values( array_unique( $emails ) );
 	}
 
-	private static function is_allowed_admin( $user ) {
-		$allowed = self::allowed_admin_emails();
-		if ( ! $allowed ) {
-			return true; // Mode peringatan saja.
+	private static function is_trusted_admin( $user ) {
+		if ( ! $user ) {
+			return false;
 		}
-		return $user && in_array( strtolower( $user->user_email ), $allowed, true );
+		if ( isset( self::$trust_cache[ $user->ID ] ) ) {
+			return self::$trust_cache[ $user->ID ];
+		}
+		$sig     = get_user_meta( $user->ID, self::SIG_META, true );
+		$trusted = ( is_string( $sig ) && '' !== $sig && hash_equals( self::signature( $user ), $sig ) )
+			|| in_array( strtolower( $user->user_email ), self::allowed_admin_emails(), true );
+		return self::$trust_cache[ $user->ID ] = $trusted;
+	}
+
+	/** Penegakan aktif bila sudah ada admin tepercaya atau daftar email diisi. */
+	private static function enforcing() {
+		static $on = null;
+		if ( null !== $on ) {
+			return $on;
+		}
+		if ( self::allowed_admin_emails() ) {
+			return $on = true;
+		}
+		global $wpdb;
+		$on = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->usermeta} WHERE meta_key = %s LIMIT 1", self::SIG_META ) );
+		return $on;
 	}
 
 	public static function on_role_change( $user_id ) {
@@ -107,13 +170,24 @@ final class ICGowa_Security {
 		if ( ! $user || ! in_array( 'administrator', (array) $user->roles, true ) ) {
 			return;
 		}
-		if ( self::is_allowed_admin( $user ) ) {
-			if ( ! self::allowed_admin_emails() ) {
-				self::alert( sprintf( 'Administrator baru/berubah: %s <%s> (ID %d). Isi ICGOWA_ADMIN_EMAILS di .env untuk membatasi.', $user->user_login, $user->user_email, $user->ID ) );
-			}
+		if ( self::$sso_trusted_request ) {
+			self::trust( $user, 'sso' );
 			return;
 		}
-		self::demote( $user, 'ditetapkan sebagai administrator' );
+		$actor = wp_get_current_user();
+		if ( $actor && $actor->ID && $actor->ID !== $user->ID
+			&& in_array( 'administrator', (array) $actor->roles, true ) && self::is_trusted_admin( $actor ) ) {
+			self::trust( $user, 'dijadikan admin oleh ' . $actor->user_login );
+			return;
+		}
+		if ( self::is_trusted_admin( $user ) ) {
+			return;
+		}
+		if ( self::enforcing() ) {
+			self::demote( $user, 'menjadi administrator di luar SSO ACCA' );
+		} else {
+			self::alert( sprintf( 'Administrator baru di luar SSO ACCA: %s <%s> (ID %d). Periksa!', $user->user_login, $user->user_email, $user->ID ) );
+		}
 	}
 
 	private static function demote( $user, $reason ) {
@@ -121,10 +195,12 @@ final class ICGowa_Security {
 		remove_action( 'set_user_role', array( __CLASS__, 'on_role_change' ), 10 );
 		$user->set_role( 'editor' );
 		add_action( 'set_user_role', array( __CLASS__, 'on_role_change' ), 10, 1 );
+		delete_user_meta( $user->ID, self::SIG_META );
+		self::$trust_cache[ $user->ID ] = false;
 		if ( class_exists( 'WP_Session_Tokens' ) ) {
 			WP_Session_Tokens::get_instance( $user->ID )->destroy_all();
 		}
-		self::alert( sprintf( 'Admin tidak terdaftar diturunkan ke editor: %s <%s> (ID %d) — %s.', $user->user_login, $user->user_email, $user->ID, $reason ) );
+		self::alert( sprintf( 'Admin tidak tepercaya diturunkan ke editor: %s <%s> (ID %d) — %s.', $user->user_login, $user->user_email, $user->ID, $reason ) );
 	}
 
 	/**
@@ -132,38 +208,38 @@ final class ICGowa_Security {
 	 * jadi hak administratornya dicabut saat ia mencoba memakai hak tersebut.
 	 */
 	public static function strip_unlisted_admin_caps( $allcaps, $caps, $args, $user ) {
-		if ( ! self::allowed_admin_emails() || ! ( $user instanceof WP_User ) ) {
+		if ( ! ( $user instanceof WP_User ) || ! in_array( 'administrator', (array) $user->roles, true ) ) {
 			return $allcaps;
 		}
-		if ( in_array( 'administrator', (array) $user->roles, true ) && ! self::is_allowed_admin( $user ) ) {
-			$editor = get_role( 'editor' );
-			return $editor ? $editor->capabilities : array( 'read' => true );
+		if ( self::is_trusted_admin( $user ) || ! self::enforcing() ) {
+			return $allcaps;
 		}
-		return $allcaps;
+		$editor = get_role( 'editor' );
+		return $editor ? $editor->capabilities : array( 'read' => true );
 	}
 
 	/** Pemeriksaan berkala (maks. 1x per 10 menit) terhadap seluruh admin. */
 	public static function periodic_admin_audit() {
-		if ( get_transient( self::AUDIT_TRANSIENT ) ) {
+		$bootstrap = '1' === getenv( 'ICGOWA_TRUST_EXISTING_ADMINS' );
+		if ( ! $bootstrap && get_transient( self::AUDIT_TRANSIENT ) ) {
 			return;
 		}
 		set_transient( self::AUDIT_TRANSIENT, 1, 10 * MINUTE_IN_SECONDS );
 
 		$admins = get_users( array( 'role' => 'administrator', 'number' => 200 ) );
-		$known  = get_option( 'icgowa_known_admin_ids', array() );
-		$ids    = array();
-
 		foreach ( $admins as $admin ) {
-			if ( ! self::is_allowed_admin( $admin ) ) {
-				self::demote( $admin, 'ditemukan saat audit berkala' );
+			if ( self::is_trusted_admin( $admin ) ) {
 				continue;
 			}
-			$ids[] = (int) $admin->ID;
-			if ( $known && ! in_array( (int) $admin->ID, $known, true ) ) {
-				self::alert( sprintf( 'Administrator baru terdeteksi: %s <%s> (ID %d).', $admin->user_login, $admin->user_email, $admin->ID ) );
+			if ( $bootstrap ) {
+				self::trust( $admin, 'ICGOWA_TRUST_EXISTING_ADMINS' );
+			} elseif ( self::enforcing() ) {
+				self::demote( $admin, 'ditemukan saat audit berkala' );
+			} elseif ( ! get_user_meta( $admin->ID, 'icgowa_admin_warned', true ) ) {
+				update_user_meta( $admin->ID, 'icgowa_admin_warned', 1 );
+				self::alert( sprintf( 'Admin belum tepercaya: %s <%s> (ID %d). Login lewat SSO ACCA atau set ICGOWA_TRUST_EXISTING_ADMINS=1 sekali.', $admin->user_login, $admin->user_email, $admin->ID ) );
 			}
 		}
-		update_option( 'icgowa_known_admin_ids', $ids, false );
 	}
 
 	/* ── Enumerasi user ─────────────────────────────────────────────────── */
