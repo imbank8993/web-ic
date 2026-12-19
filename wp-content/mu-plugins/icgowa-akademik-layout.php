@@ -395,6 +395,45 @@ add_action( 'wp_enqueue_scripts', function () {
 }
 .icgowa-ak-desc { font-size: 0.88rem; color: #64748b; line-height: 1.65; margin: 0; }
 
+/* icgowa-typography.php memaksa warna abu & rata kiri-kanan (!important) pada p/li/span
+   di widget text-editor. Kelas ganda menaikkan spesifisitas agar warna & perataan laman ini menang. */
+.icgowa-ak.icgowa-ak p,
+.icgowa-ak.icgowa-ak li,
+.icgowa-ak.icgowa-ak span { text-align: left !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-intro p,
+.icgowa-ak.icgowa-ak .icgowa-ak-head p { text-align: center !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-intro p { color: #475569 !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-head p { color: #64748b !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-card p { color: #475569 !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-desc { color: #64748b !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-equal h3 { color: #38bdf8 !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-equal p { color: #e2e8f0 !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-equal strong { color: #ffffff !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-equal-badge span,
+.icgowa-ak.icgowa-ak .icgowa-ak-initials span,
+.icgowa-ak.icgowa-ak .icgowa-ak-pill,
+.icgowa-ak.icgowa-ak .icgowa-ak-pill span { color: #ffffff !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-initials span { text-align: center !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-link span,
+.icgowa-ak.icgowa-ak .icgowa-ak-link small { color: inherit !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-link small { opacity: 0.75; }
+.icgowa-ak.icgowa-ak .icgowa-ak-tag { color: #1d4ed8 !important; text-align: center !important; }
+.icgowa-ak.icgowa-ak .icgowa-ak-intro p { font-size: 1.02rem; }
+.icgowa-ak.icgowa-ak .icgowa-ak-head p,
+.icgowa-ak.icgowa-ak .icgowa-ak-equal p { font-size: 0.96rem; line-height: 1.75; }
+.icgowa-ak.icgowa-ak .icgowa-ak-card p { font-size: 0.9rem; line-height: 1.7; }
+.icgowa-ak.icgowa-ak .icgowa-ak-desc { font-size: 0.88rem; line-height: 1.65; }
+.icgowa-ak.icgowa-ak .icgowa-ak-equal h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+.icgowa-ak.icgowa-ak .icgowa-ak-card h3,
+.icgowa-ak.icgowa-ak .icgowa-ak-name { margin-top: 0; }
+.icgowa-ak.icgowa-ak .icgowa-ak-head h2,
+.icgowa-ak.icgowa-ak .icgowa-ak-intro h2 { margin-top: 0; }
+
+@media (max-width: 768px) {
+	.icgowa-ak.icgowa-ak .icgowa-ak-equal p,
+	.icgowa-ak.icgowa-ak .icgowa-ak-equal h3 { text-align: center !important; }
+}
+
 @media (max-width: 991px) {
 	.icgowa-ak-grid, .icgowa-ak-links { grid-template-columns: repeat(2, 1fr); }
 	.icgowa-ak-leader-grid { grid-template-columns: repeat(2, 1fr); }
